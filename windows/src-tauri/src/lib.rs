@@ -60,14 +60,20 @@ async fn muse_dispatch(
   mgr.dispatch(&app, &method, args).await
 }
 
-fn toggle_main_window(app: &AppHandle) {
+fn toggle_main_window(app: &AppHandle, mgr: &Arc<AppManager>) {
   if let Some(win) = app.get_window("main") {
-    if win.is_visible().unwrap_or(false) && win.is_focused().unwrap_or(false) {
+    if win.is_visible().unwrap_or(false) && !win.is_minimized().unwrap_or(false) {
       let _ = win.hide();
     } else {
       let _ = win.unminimize();
       let _ = win.show();
       let _ = win.set_focus();
+      let m = Arc::clone(mgr);
+      let a = app.clone();
+      tauri::async_runtime::spawn(async move {
+        m.recompute_bounds(&a).await;
+        m.schedule_layout_watchdog(&a);
+      });
     }
   }
 }
@@ -111,11 +117,12 @@ pub fn run() {
       let tray_menu = build_tray_menu(app.handle(), tray_lang)?;
 
       let mgr_tray = Arc::clone(&mgr);
+      let mgr_tray_click = Arc::clone(&mgr);
       let mut tray_builder = TrayIconBuilder::with_id(TRAY_ID)
         .tooltip("Muse Switcher")
         .menu(&tray_menu)
         .on_menu_event(move |app_handle, ev| match ev.id().as_ref() {
-          "tray_toggle" => toggle_main_window(app_handle),
+          "tray_toggle" => toggle_main_window(app_handle, &mgr_tray),
           "tray_update" => {
             let m = Arc::clone(&mgr_tray);
             let a = app_handle.clone();
@@ -132,14 +139,14 @@ pub fn run() {
           }
           _ => {}
         })
-        .on_tray_icon_event(|tray, event| {
+        .on_tray_icon_event(move |tray, event| {
           if let TrayIconEvent::Click {
             button: MouseButton::Left,
             button_state: MouseButtonState::Up,
             ..
           } = event
           {
-            toggle_main_window(tray.app_handle());
+            toggle_main_window(tray.app_handle(), &mgr_tray_click);
           }
         });
       if let Some(icon) = app.default_window_icon() {
@@ -154,13 +161,13 @@ pub fn run() {
         .build()?;
 
       if let Some(saved) = mgr.saved_window_bounds_sync() {
-        let w = saved.width.max(980);
-        let h = saved.height.max(640);
-        let visible_on_monitor = main_window
+        let raw_w = saved.width.max(980);
+        let raw_h = saved.height.max(640);
+        let matched_rect: Option<(i32, i32, u32, u32)> = main_window
           .available_monitors()
           .ok()
-          .map(|mons| {
-            mons.iter().any(|mon| {
+          .and_then(|mons| {
+            mons.into_iter().find_map(|mon| {
               let mp = mon.position();
               let ms = mon.size();
               let mx1 = mp.x;
@@ -169,18 +176,48 @@ pub fn run() {
               let my2 = mp.y.saturating_add(ms.height as i32);
               let wx1 = saved.x;
               let wy1 = saved.y;
-              let wx2 = saved.x.saturating_add(w as i32);
-              let wy2 = saved.y.saturating_add(h as i32);
+              let wx2 = saved.x.saturating_add(raw_w as i32);
+              let wy2 = saved.y.saturating_add(raw_h as i32);
               let overlap_w = wx2.min(mx2) - wx1.max(mx1);
               let overlap_h = wy2.min(my2) - wy1.max(my1);
-              overlap_w >= 120 && overlap_h >= 80
+              let titlebar_visible = my1 <= wy1 && wy1 < my2.saturating_sub(40);
+              if overlap_w >= 120 && overlap_h >= 80 && titlebar_visible {
+                Some((mp.x, mp.y, ms.width, ms.height))
+              } else {
+                None
+              }
             })
-          })
-          .unwrap_or(false);
-        let _ = main_window.set_size(tauri::PhysicalSize::new(w, h));
-        if visible_on_monitor {
-          let _ = main_window.set_position(tauri::PhysicalPosition::new(saved.x, saved.y));
+          });
+        let fallback_size: Option<(u32, u32)> = if let Some((_, _, mw, mh)) = matched_rect {
+          Some((mw, mh))
+        } else {
+          main_window
+            .current_monitor()
+            .ok()
+            .flatten()
+            .or_else(|| main_window.primary_monitor().ok().flatten())
+            .map(|mon| {
+              let ms = mon.size();
+              (ms.width, ms.height)
+            })
+        };
+        let (w, h) = if let Some((mw, mh)) = fallback_size {
+          (raw_w.min(mw.max(360)), raw_h.min(mh.max(360)))
+        } else {
+          (raw_w, raw_h)
+        };
+        if let Some((mx, my, mw, mh)) = matched_rect {
+          let clamped_x = saved
+            .x
+            .max(mx.saturating_sub(w as i32 / 2))
+            .min(mx.saturating_add(mw as i32).saturating_sub(120));
+          let clamped_y = saved
+            .y
+            .max(my)
+            .min(my.saturating_add(mh as i32).saturating_sub(48));
+          let _ = main_window.set_position(tauri::PhysicalPosition::new(clamped_x, clamped_y));
         }
+        let _ = main_window.set_size(tauri::PhysicalSize::new(w, h));
         if saved.maximized {
           let _ = main_window.maximize();
         }

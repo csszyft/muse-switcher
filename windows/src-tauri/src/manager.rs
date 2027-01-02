@@ -337,7 +337,10 @@ impl AppManager {
     };
     if !st.mini_mode {
       if let Some(win) = app.get_window("main") {
-        if !win.is_minimized().unwrap_or(false) && win.is_visible().unwrap_or(true) {
+        if !win.is_minimized().unwrap_or(false)
+          && !win.is_fullscreen().unwrap_or(false)
+          && win.is_visible().unwrap_or(true)
+        {
           let maximized = win.is_maximized().unwrap_or(false);
           let next_opt = if maximized {
             Some(if let Some(mut existing) = st.store.settings.window_bounds.clone() {
@@ -387,7 +390,10 @@ impl AppManager {
     let Some(win) = app.get_window("main") else {
       return;
     };
-    if win.is_minimized().unwrap_or(false) || !win.is_visible().unwrap_or(true) {
+    if win.is_minimized().unwrap_or(false)
+      || win.is_fullscreen().unwrap_or(false)
+      || !win.is_visible().unwrap_or(true)
+    {
       return;
     }
     let maximized = win.is_maximized().unwrap_or(false);
@@ -2427,6 +2433,9 @@ impl AppManager {
           st.mini_mode = next;
           if let Some(win) = app.get_window("main") {
             if next {
+              if win.is_fullscreen().unwrap_or(false) {
+                let _ = win.set_fullscreen(false);
+              }
               if let (Ok(sz), Ok(sf)) = (win.inner_size(), win.scale_factor()) {
                 let sf = sf.max(0.5);
                 st.pre_mini_size = Some(((sz.width as f64) / sf, (sz.height as f64) / sf));
