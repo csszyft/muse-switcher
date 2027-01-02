@@ -297,10 +297,18 @@ export function extractResetCountdownMs(subtext: string | null | undefined, nowM
   const mdMatch = text.match(/([A-Z][a-z]{2,8}\s+\d{1,2}(?:,\s*\d{4})?(?:[,\s]+(?:at\s+)?\d{1,2}:\d{2}(?:\s*[AP]M)?)?)/i);
   if (mdMatch) {
     const raw = mdMatch[1].replace(/\s+at\s+/i, " ");
+    const hasYear = /\d{4}/.test(raw);
     const nowYear = new Date(nowMs).getFullYear();
-    const candidate = /\d{4}/.test(raw) ? raw : `${raw} ${nowYear}`;
+    const candidate = hasYear ? raw : `${raw} ${nowYear}`;
     const parsed = Date.parse(candidate);
-    if (Number.isFinite(parsed) && parsed > nowMs) return parsed - nowMs;
+    if (Number.isFinite(parsed)) {
+      if (parsed > nowMs) return parsed - nowMs;
+      if (!hasYear && nowMs - parsed > 180 * 86_400_000) {
+        const nextParsed = Date.parse(`${raw} ${nowYear + 1}`);
+        if (Number.isFinite(nextParsed) && nextParsed > nowMs) return nextParsed - nowMs;
+      }
+      return null;
+    }
   }
 
   // Time-only like "14:00" or "2:30 PM" (assume today or tomorrow)

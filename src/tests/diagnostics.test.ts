@@ -7,6 +7,7 @@ import {
   inferAccountLoginStage,
   buildQuotaHoverTooltip,
   formatProxyCheckBadge,
+  extractResetCountdownMs,
   PROXY_CHECK_STALE_MS,
 } from "../shared/diagnostics.js";
 import type { MuseAccountRecord } from "../shared/types.js";
@@ -244,4 +245,18 @@ test("inferAccountLoginStage pinpoints proxy, page, loading, awaiting_login, and
   assert.equal(inferAccountLoginStage({ authState: "logged_out", errorMessage: "HTTP 502 Bad Gateway" }), "page_error");
   assert.equal(inferAccountLoginStage({ authState: "unknown", isWarm: false }), "loading");
   assert.equal(inferAccountLoginStage({ authState: "logged_out", isWarm: true }), "awaiting_login");
+});
+
+test("extractResetCountdownMs rolls yearless month-day dates across the year boundary", () => {
+  const dec30 = new Date(2026, 11, 30, 10, 0, 0).getTime();
+  const jan2TwoPm = new Date(2027, 0, 2, 14, 0, 0).getTime();
+  const jan2Midnight = new Date(2027, 0, 2, 0, 0, 0).getTime();
+  assert.equal(extractResetCountdownMs("Jan 2, 2:00 PM", dec30), jan2TwoPm - dec30);
+  assert.equal(extractResetCountdownMs("Resets Jan 2 at 14:00", dec30), jan2TwoPm - dec30);
+  assert.equal(extractResetCountdownMs("Jan 2", dec30), jan2Midnight - dec30);
+
+  // Recent past dates must not roll forward by nearly a full year or fall through to time-only matching
+  const dec25 = new Date(2026, 11, 25, 10, 0, 0).getTime();
+  assert.equal(extractResetCountdownMs("Dec 20, 2:00 PM", dec25), null);
+  assert.equal(extractResetCountdownMs("Dec 20", dec25), null);
 });
