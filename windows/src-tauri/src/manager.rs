@@ -1354,6 +1354,11 @@ impl AppManager {
     let gpu_mode = Self::resolve_effective_gpu_mode(&saved_gpu_mode);
     let browser_args = Self::build_account_browser_args_with_gpu(resolved_proxy.as_ref(), gpu_mode);
 
+    let init_plugins_js = {
+      let st = self.inner.lock().await;
+      Self::build_plugins_sync_js_locked(&st)
+    };
+
     let url = Url::parse("https://muse.ai/").unwrap();
     let mut builder = tauri::webview::WebviewBuilder::new(
       label.clone(),
@@ -1376,6 +1381,7 @@ impl AppManager {
     .initialization_script(muse_scripts::BACKGROUND_RAF_INIT_JS)
     .initialization_script(muse_scripts::BACKGROUND_SUSPEND_INIT_JS)
     .initialization_script(muse_scripts::NET_HOOK_INIT_JS)
+    .initialization_script(&init_plugins_js)
     .initialization_script(muse_scripts::RUNTIME_INIT_JS);
 
     if let Some(tz) = acc.timezone.as_deref().filter(|s| !s.trim().is_empty()) {
@@ -1465,6 +1471,8 @@ impl AppManager {
       );
       Self::apply_layout_locked(app, &mut st);
     }
+    // 插入 warm_pool 后立即补同步一次，消除 on_page_load 与 warm_pool.insert 之间的竞态
+    self.sync_plugins_to_account(app, &acc.id).await;
     self.emit_snapshot(app).await;
     Ok(label)
   }
@@ -1733,79 +1741,83 @@ impl AppManager {
     }
   }
 
+  /// 生成插件与自动批准状态的同步脚本（供 initialization_script 与运行时 eval 共用）
+  fn build_plugins_sync_js_locked(st: &InnerState) -> String {
+    let auto_pl = st.store.plugins.iter().find(|p| p.id == "builtin-auto-approve");
+    let auto_enabled =
+      st.store.settings.auto_approve || auto_pl.map(|p| p.enabled).unwrap_or(false);
+    let prefer_single_allow = auto_pl
+      .and_then(|p| p.config.get("preferSingleAllow"))
+      .and_then(|v| v.as_bool())
+      .unwrap_or(true);
+    let allow_all_permissions = auto_pl
+      .and_then(|p| p.config.get("allowAllPermissions"))
+      .and_then(|v| v.as_bool())
+      .unwrap_or(false);
+    let cooldown_ms = auto_pl
+      .and_then(|p| p.config.get("cooldownMs"))
+      .and_then(|v| v.as_i64())
+      .unwrap_or(4000);
+    let extra_danger = auto_pl
+      .and_then(|p| p.config.get("extraDangerKeywords"))
+      .and_then(|v| v.as_str())
+      .unwrap_or("");
+    let slash_enabled = st
+      .store
+      .plugins
+      .iter()
+      .find(|p| p.id == "builtin-quick-skill-palette")
+      .map(|p| p.enabled)
+      .unwrap_or(true);
+    let mut slash_items: Vec<PluginSlashCommand> = Vec::new();
+    if slash_enabled {
+      for sk in &st.store.skills {
+        if sk.enabled && sk.scope != "group_chat" {
+          slash_items.push(PluginSlashCommand {
+            command: sk.slug.clone(),
+            title: sk.name.clone(),
+            description: sk.description.clone(),
+            template: sk.content.clone(),
+          });
+        }
+      }
+      for pl in &st.store.plugins {
+        if pl.enabled {
+          if let Some(cmds) = &pl.slash_commands {
+            slash_items.extend(cmds.clone());
+          }
+        }
+      }
+    }
+    let css_blocks: String = st
+      .store
+      .plugins
+      .iter()
+      .filter(|p| p.enabled)
+      .filter_map(|p| p.custom_css.as_deref())
+      .filter(|c| !c.trim().is_empty())
+      .collect::<Vec<_>>()
+      .join("\n");
+    format!(
+      "(() => {{ window.__museAutoApprove = {}; window.__museAutoApprovePreferAlways = {}; window.__museAutoApproveAllPermissions = {}; window.__museAutoApproveCooldownMs = {}; window.__museAutoApproveExtraDanger = {}; window.__museSlashEnabled = {}; window.__museSlashItems = {}; const cssText = {}; const applyCss = () => {{ const parent = document.head || document.documentElement; if (!parent) return false; let st = document.getElementById('__muse_plugin_css__'); if (!st) {{ st = document.createElement('style'); st.id = '__muse_plugin_css__'; parent.appendChild(st); }} st.textContent = cssText; return true; }}; if (!applyCss()) {{ document.addEventListener('DOMContentLoaded', applyCss, {{ once: true }}); }} }})();",
+      if auto_enabled { "true" } else { "false" },
+      if prefer_single_allow { "false" } else { "true" },
+      if allow_all_permissions { "true" } else { "false" },
+      cooldown_ms,
+      serde_json::to_string(extra_danger).unwrap_or_else(|_| "\"\"".into()),
+      if slash_enabled { "true" } else { "false" },
+      serde_json::to_string(&slash_items).unwrap_or_else(|_| "[]".into()),
+      serde_json::to_string(&css_blocks).unwrap_or_else(|_| "\"\"".into()),
+    )
+  }
+
   async fn sync_plugins_to_account(&self, app: &AppHandle, account_id: &str) {
     let (label, js) = {
       let st = self.inner.lock().await;
       let Some(entry) = st.warm_pool.get(account_id) else {
         return;
       };
-      let auto_pl = st.store.plugins.iter().find(|p| p.id == "builtin-auto-approve");
-      let auto_enabled =
-        st.store.settings.auto_approve || auto_pl.map(|p| p.enabled).unwrap_or(false);
-      let prefer_single_allow = auto_pl
-        .and_then(|p| p.config.get("preferSingleAllow"))
-        .and_then(|v| v.as_bool())
-        .unwrap_or(true);
-      let allow_all_permissions = auto_pl
-        .and_then(|p| p.config.get("allowAllPermissions"))
-        .and_then(|v| v.as_bool())
-        .unwrap_or(false);
-      let cooldown_ms = auto_pl
-        .and_then(|p| p.config.get("cooldownMs"))
-        .and_then(|v| v.as_i64())
-        .unwrap_or(4000);
-      let extra_danger = auto_pl
-        .and_then(|p| p.config.get("extraDangerKeywords"))
-        .and_then(|v| v.as_str())
-        .unwrap_or("");
-      let slash_enabled = st
-        .store
-        .plugins
-        .iter()
-        .find(|p| p.id == "builtin-quick-skill-palette")
-        .map(|p| p.enabled)
-        .unwrap_or(true);
-      let mut slash_items: Vec<PluginSlashCommand> = Vec::new();
-      if slash_enabled {
-        for sk in &st.store.skills {
-          if sk.enabled && sk.scope != "group_chat" {
-            slash_items.push(PluginSlashCommand {
-              command: sk.slug.clone(),
-              title: sk.name.clone(),
-              description: sk.description.clone(),
-              template: sk.content.clone(),
-            });
-          }
-        }
-        for pl in &st.store.plugins {
-          if pl.enabled {
-            if let Some(cmds) = &pl.slash_commands {
-              slash_items.extend(cmds.clone());
-            }
-          }
-        }
-      }
-      let css_blocks: String = st
-        .store
-        .plugins
-        .iter()
-        .filter(|p| p.enabled)
-        .filter_map(|p| p.custom_css.as_deref())
-        .filter(|c| !c.trim().is_empty())
-        .collect::<Vec<_>>()
-        .join("\n");
-      let js = format!(
-        "(() => {{ window.__museAutoApprove = {}; window.__museAutoApprovePreferAlways = {}; window.__museAutoApproveAllPermissions = {}; window.__museAutoApproveCooldownMs = {}; window.__museAutoApproveExtraDanger = {}; window.__museSlashEnabled = {}; window.__museSlashItems = {}; let st = document.getElementById('__muse_plugin_css__'); if (!st) {{ st = document.createElement('style'); st.id = '__muse_plugin_css__'; (document.head || document.documentElement).appendChild(st); }} st.textContent = {}; }})();",
-        if auto_enabled { "true" } else { "false" },
-        if prefer_single_allow { "false" } else { "true" },
-        if allow_all_permissions { "true" } else { "false" },
-        cooldown_ms,
-        serde_json::to_string(extra_danger).unwrap_or_else(|_| "\"\"".into()),
-        if slash_enabled { "true" } else { "false" },
-        serde_json::to_string(&slash_items).unwrap_or_else(|_| "[]".into()),
-        serde_json::to_string(&css_blocks).unwrap_or_else(|_| "\"\"".into()),
-      );
-      (entry.webview_label.clone(), js)
+      (entry.webview_label.clone(), Self::build_plugins_sync_js_locked(&st))
     };
     if let Some(wv) = app.get_webview(&label) {
       let _ = wv.eval(&js);

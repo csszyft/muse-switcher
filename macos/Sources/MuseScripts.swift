@@ -967,28 +967,41 @@ enum MuseScripts {
         }
 
         // Auto-approve watcher (v2.3: audited MutationObserver + React PointerEvent click + strict modal safety + Muse Network privacy guard + zh-TW parity)
-        const ACCOUNT_SAFETY_RE = /注销|註銷|退出登录|退出登入|登出|退出账户|退出帳戶|确认退出|確認登出|支付|付款|购买|購買|订阅|訂閱|充值|儲值|转账|轉帳|更改邮箱|更改信箱|停用|封禁|删除账号|刪除帳號|永久删除|永久刪除|额度恢复后自动生成|額度恢復後自動產生|logout|log out|sign out|payment|purchase|billing|checkout|subscribe|charge|transfer|deactivate|delete\s+account|auto[- ]?generate\s+when|schedule\s+when\s+quota/i;
+        // Auto-approve watcher (v2.4: full-DOM scan, safe allowAll/subscription rules, split-button/dropdown Always Allow + Radix compatibility)
+        const ACCOUNT_SAFETY_RE = /注销|註銷|退出登录|退出登入|登出|退出账户|退出帳戶|确认退出|確認登出|支付|付款|购买|購買|付费订阅|付費訂閱|订阅方案|訂閱方案|订阅计划|訂閱計畫|升级订阅|升級訂閱|取消订阅|取消訂閱|续订|續訂|充值|儲值|转账|轉帳|更改邮箱|更改信箱|停用|封禁|删除账号|刪除帳號|永久删除|永久刪除|额度恢复后自动生成|額度恢復後自動產生|logout|log out|sign out|payment|purchase|billing|checkout|subscription|subscribe\s+now|upgrade\s+plan|charge|transfer|deactivate|delete\s+account|auto[- ]?generate\s+when|schedule\s+when\s+quota/i;
         const NETWORK_PRIVACY_RE = /muse\s*network|connect\s+(?:your\s+)?muse\s+with|accept\s+(?:network\s+)?invite|share\s+(?:with|to)\s+(?:friends?|contacts?|others?|family|colleagues?)|send\s+(?:your\s+)?(?:calendar|schedule|personal|private)\s+(?:info|data|details)|external\s+contact|网络邀请|網路邀請|好友邀请|好友邀請|对外共享|對外共享|对外发送|對外發送|外部联系人|外部聯絡人|共享给.{0,12}(?:好友|联系人|聯絡人|同事|家人|对方|對方)|发送给.{0,12}(?:好友|联系人|聯絡人|同事|家人|对方|對方)|傳送給.{0,12}(?:好友|聯絡人|同事|家人|對方)/i;
         const DESTRUCTIVE_BTN_RE = /删除|刪除|移除|清空|清除|重置|重設|销毁|銷毀|格式化|注销|註銷|退出|登出|支付|付款|购买|購買|断开|中斷|斷開|撤销|撤銷|delete|remove|clear|reset|destroy|drop|erase|wipe|format|logout|sign out|pay|purchase|disconnect|revoke/i;
         const MODAL_DESTRUCTIVE_RE = /删除|刪除|移除|清空|清除|重置|重設|断开|中斷|斷開|撤销|撤銷|销毁|銷毀|格式化|delete|remove|clear\s+(?:all|chat|history|data)|reset|disconnect|revoke|destroy|erase|wipe/i;
         const DESTRUCTIVE_CMD_RE = /\brm\s+-[a-z]*r[a-z]*f|\bdrop\s+(?:table|database)\b|\btruncate\s+table\b|\bmkfs\b|\bformat\s+[a-z]:|清空全部|永久删除|永久刪除|删除所有|刪除所有|重置密码|重設密碼|修改密码|修改密碼/i;
         const PROMPT_RE = /授权|授權|审批|審批|审核|審核|需要审核|需要審核|待审核|待審核|核可|权限|權限|批准|请求允许|請求允許|請求核可|请求执行|請求執行|需要你的允许|需要您的允许|需要你的允許|需要您的允許|需要你的核可|需要您的核可|需要确认|需要確認|等待确认|等待確認|等待核可|待确认|待確認|待批准|待核可|是否(?:允许|允許|批准|核可|授权|授權|同意|运行|運行|执行|執行|使用)|要允许|要允許|要核可|允许\s*muse|允許\s*muse|核可\s*muse|(?:允许|允許|核可).{0,24}(?:打开|開啟|连接|連線|連結|访问|存取|造訪|执行|執行|运行|運行|读取|讀取|写入|寫入|调用|呼叫|发送|發送|傳送|创建|建立|修改|使用)|直接连接|直接連線|始终允许|始終允許|总是允许|總是允許|一律允許|全部允许|全部允許|运行命令|運行指令|执行命令|執行命令|執行指令|调用工具|呼叫工具|你的助手想要|你的助理想要|助手想要|助理想要|访问网站|存取網站|造訪網站|打开网站|開啟網站|访问该网站|允許存取|允许访问|浏览网页|瀏覽網頁|使用浏览器|使用瀏覽器|approve|approval|authorize|permission|(?:muse|assistant|agent)\s+(?:wants|would like)\s+to|needs (?:approval|review)|requires review|review required|waiting for (?:your )?(?:approval|confirmation|review)|confirm\s+(?:tool|command|action|execution|permission|access)|allow\s+muse|allow\s+.{0,32}\bto\b|direct\s+connection|always\s+allow|access\s+(?:this\s+)?(?:website|site|url|page)|visit\s+(?:this\s+)?(?:website|site|url)|run\s+(?:command|tool|script)|execute\s+(?:command|tool)|tool\s+(?:call|permission|approval)|use\s+(?:the\s+)?browser|grant\s+access/i;
-        const SINGLE_APPROVE_BTN_RE = /^(?:(?:允许|允許)(?!.*(?:始终|始終|总是|總是|全部|一律))[^，。！？]{0,14}|本次(?:允许|允許|核可)|仅允许一次|僅允許一次|(?:允许|允許)一次|(?:允许|允許)(?:访问|存取|造訪)|允许本次访问|允許本次存取|(?:允许|允許)此网站|(?:允许|允許)此網站|(?:允许|允許)(?:运行|運行|执行|執行)|(?:批准|核可)(?!.*(?:始终|始終|总是|總是|全部|一律))[^，。！？]{0,12}|同意(?:并继续|並繼續)?|(?:确认|確認)(?:授权|授權|允许|允許|核可)|(?:继续|繼續)(?:执行|執行)|使用(?:浏览器|瀏覽器|工具)|运行|運行|执行|執行|接受|allow(?!\s+always)(?:\s+(?:once|this\s+time|access|this\s+site|command|tool))?|approve(?:\s+once)?|authorize|grant|accept(?:\s+once)?|use\s+(?:browser|tool)|run(?:\s+(?:once|command|tool))?)$/i;
-        const ALWAYS_APPROVE_BTN_RE = /^(?:(?:总是|總是|始终|始終|永久|永遠|一直|全部|一律)(?:允许|允許|批准|核可|同意|接受|使用|运行|運行|执行|執行)[^，。！？]{0,36}|(?:允许|允許|批准|核可)[^，。！？]{0,12}(?:始终|始終|总是|總是|全部|一律|并记住|並記住|不再询问|不再詢問)[^，。！？]{0,24}|always(?:\s+(?:allow|approve|permit|trust|run|accept|use)(?:\s+[^，。！？!?\n]{0,48})?)?|(?:yes,\s*)?always(?:\s+allow)?|(?:allow|approve)\s+(?:always|all|for\s+this\s+(?:site|session|chat|conversation|thread|tool|domain)|every\s+time)(?:\s+[^，。！？!?\n]{0,36})?)$/i;
+        const SINGLE_APPROVE_BTN_RE = /^(?:(?:允许|允許)(?!.*(?:始终|始終|总是|總是|全部|一律|自动|自動|记住|記住))[^，。！？]{0,14}|本次(?:允许|允許|核可)|仅允许一次|僅允許一次|(?:允许|允許)一次|(?:允许|允許)(?:访问|存取|造訪)|允许本次访问|允許本次存取|(?:允许|允許)此网站|(?:允许|允許)此網站|(?:允许|允許)(?:运行|運行|执行|執行)|(?:批准|核可)(?!.*(?:始终|始終|总是|總是|全部|一律|自动|自動|记住|記住))[^，。！？]{0,12}|同意(?:并继续|並繼續)?|(?:确认|確認)(?:授权|授權|允许|允許|核可)|(?:继续|繼續)(?:执行|執行)|使用(?:浏览器|瀏覽器|工具)|运行|運行|执行|執行|接受|allow(?!\s+(?:always|all))(?:\s+(?:once|this\s+time|access|this\s+site|command|tool))?|approve(?:\s+once)?|authorize|grant|accept(?:\s+once)?|use\s+(?:browser|tool)|run(?:\s+(?:once|command|tool))?)$/i;
+        const ALWAYS_APPROVE_BTN_RE = /^(?:(?:总是|總是|始终|始終|永久|永遠|一直|全部|一律|自动|自動)(?:允许|允許|批准|核可|同意|接受|使用|运行|運行|执行|執行)[^，。！？]{0,64}|(?:允许|允許|批准|核可)(?:全部|始终|始終|总是|總是|一律)[^，。！？]{0,48}|(?:记住|記住)(?:并|並)(?:允许|允許|批准|核可)[^，。！？]{0,48}|(?:允许|允許|批准|核可)[^，。！？]{0,12}(?:始终|始終|总是|總是|全部|一律|并记住|並記住|不再询问|不再詢問)[^，。！？]{0,48}|always(?:\s+(?:allow|approve|permit|trust|run|accept|use)(?:\s+[^，。！？!?\n]{0,64})?)?|(?:yes,\s*)?always(?:\s+allow)?|(?:allow|approve)\s+(?:always|all|for\s+this\s+(?:site|session|chat|conversation|thread|tool|domain)|every\s+time)(?:\s+[^，。！？!?\n]{0,48})?)$/i;
         const ALWAYS_CHECKBOX_RE = /(?:always\s*(?:allow|approve|permit)|don'?t\s+ask\s+again|remember(?:\s+(?:this|my\s+choice))?|始终允许|始終允許|总是允许|總是允許|不再询问|不再詢問|记住此选择|記住此選擇)/i;
-        const APPROVE_BTN_RE = /^(?:(?:允许|允許|本次允许|本次允許|本次核可|仅允许一次|僅允許一次|允许一次|允許一次|允许访问|允許存取|允许此网站|允許此網站|允许运行|允許運行|允许执行|允許執行|始终允许|始終允許|总是允许|總是允許|全部允许|全部允許|永久允许|永久允許|永遠允許|一直允许|一直允許|一律允许|一律允許|批准|核可|始终批准|始終核可|總是核可|确认|確認|接受|使用浏览器|使用瀏覽器|使用工具|运行|運行|执行|執行)[^，。！？]{0,18}|同意(?:并继续|並繼續)?|(?:确认|確認)(?:授权|授權|允许|允許|核可)|(?:继续|繼續)(?:执行|執行)|(?:allow|always\s+allow|allow\s+all|approve|always\s+approve|always\s+permit|always\s+trust|always\s+run|always\s+accept|authorize|grant|accept|confirm|use\s+browser|use\s+tool|run)(?:\s+[\w\s'-]{1,28})?)$/i;
+        const APPROVE_BTN_RE = /^(?:(?:允许|允許|本次允许|本次允許|本次核可|仅允许一次|僅允許一次|允许一次|允許一次|允许访问|允許存取|允许此网站|允許此網站|允许运行|允許運行|允许执行|允許執行|始终允许|始終允許|总是允许|總是允許|全部允许|全部允許|永久允许|永久允許|永遠允許|一直允许|一直允許|一律允许|一律允許|自动允许|自動允許|记住并允许|記住並允許|批准|核可|始终批准|始終核可|總是核可|确认|確認|接受|使用浏览器|使用瀏覽器|使用工具|运行|運行|执行|執行)[^，。！？]{0,24}|同意(?:并继续|並繼續)?|(?:确认|確認)(?:授权|授權|允许|允許|核可)|(?:继续|繼續)(?:执行|執行)|(?:allow|always\s+allow|allow\s+all|approve|always\s+approve|always\s+permit|always\s+trust|always\s+run|always\s+accept|authorize|grant|accept|confirm|use\s+browser|use\s+tool|run)(?:\s+[\w\s'-]{1,28})?)$/i;
         const WEAK_APPROVE_BTN_RE = /^(?:确认|確認|运行|運行|执行|執行|接受|confirm|run|accept)$/i;
         const STRONG_REJECT_BTN_RE = /^(?:(?:拒绝|拒絕|不允许|不允許|不批准|不核可|不同意|不使用)[^，。！？]{0,12}|(?:deny|decline|reject|don't allow|do not allow|don't use|do not use))$/i;
         const REJECT_BTN_RE = /^(?:(?:拒绝|拒絕|不允许|不允許|不批准|不核可|不同意|不使用|跳过|略過)[^，。！？]{0,12}|取消|暂不|暫不|以后再说|以後再說|(?:deny|decline|reject|don't allow|do not allow|don't use|do not use|skip|dismiss|block)|cancel|never)$/i;
-        const getLbl = (b) => ((b.textContent || b.getAttribute('aria-label') || '') + '').replace(/\s+/g, ' ').trim();
+        const DROPDOWN_BTN_HINT_RE = /(?:更多|展开|展開|选项|選項|下拉|菜单|選單|more|options?|expand|dropdown|menu|chevron|arrow)/i;
+        const DROPDOWN_SYMBOL_RE = /[▾▼⌄∨›>⋯…]/;
+        const MENU_CONTAINER_SELECTOR = '[role="menu"], [role="listbox"], [data-radix-menu-content], [data-radix-popper-content-wrapper], [class*="dropdown" i], [class*="popover" i]';
+        const MENU_ITEM_PRIMARY_SELECTOR = '[role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"], [role="option"], button, [role="button"]';
+        const MENU_ITEM_FALLBACK_SELECTOR = 'li, div[tabindex]';
+        const getLbl = (b) => ((b.textContent || b.getAttribute?.('aria-label') || '') + '').replace(/\s+/g, ' ').trim();
         const isApproveLbl = (lbl) => ALWAYS_APPROVE_BTN_RE.test(lbl) || SINGLE_APPROVE_BTN_RE.test(lbl) || APPROVE_BTN_RE.test(lbl);
         const isBtnDisabled = (b) => Boolean(b.disabled) || b.getAttribute?.('aria-disabled') === 'true';
-        const isDanger = (txt, isButtonLabel, isDialogScope) => {
+        const isIgnoredAncestor = (el) => {
+          if (!el || !el.closest) return false;
+          if (el.closest('header, nav, footer, pre, code, [contenteditable]')) return true;
+          const form = el.closest('form');
+          if (form && form.querySelector && form.querySelector('textarea, [contenteditable="true"]')) return true;
+          return false;
+        };
+        const isDanger = (txt, isButtonLabel, isDialogScope, hasStrongReject) => {
           const s = String(txt || '');
           if (ACCOUNT_SAFETY_RE.test(s) || NETWORK_PRIVACY_RE.test(s)) return true;
           if (isButtonLabel && DESTRUCTIVE_BTN_RE.test(s)) return true;
-          if (isDialogScope && MODAL_DESTRUCTIVE_RE.test(s)) return true;
           const allowAll = window.__museAutoApproveAllPermissions === true;
+          if (isDialogScope && !(allowAll && hasStrongReject) && MODAL_DESTRUCTIVE_RE.test(s)) return true;
           if (!allowAll && !isButtonLabel && DESTRUCTIVE_CMD_RE.test(s)) return true;
           const extra = window.__museAutoApproveExtraDanger || '';
           return extra ? extra.split(/[,，\n]+/).map((w) => w.trim()).filter(Boolean).some((w) => s.toLowerCase().includes(w.toLowerCase())) : false;
@@ -996,7 +1009,7 @@ enum MuseScripts {
         const pickApproveBtn = (btns, hasStrongReject, isDialogScope) => {
           const valid = (b) => {
             const lbl = getLbl(b);
-            if (!lbl || isDanger(lbl, true, isDialogScope)) return false;
+            if (!lbl || isDanger(lbl, true, isDialogScope, hasStrongReject)) return false;
             if (WEAK_APPROVE_BTN_RE.test(lbl) && !hasStrongReject) return false;
             return true;
           };
@@ -1010,6 +1023,7 @@ enum MuseScripts {
             || btns.find((b) => APPROVE_BTN_RE.test(getLbl(b)) && valid(b));
         };
         const clickedAt = new WeakMap();
+        let __approveDropdownBusyUntil = 0;
         const isNotHidden = (el) => {
           if (!el || !el.isConnected || el.hidden || el.getAttribute?.('aria-hidden') === 'true') return false;
           if (el.closest?.('[hidden], [aria-hidden="true"]')) return false;
@@ -1030,13 +1044,13 @@ enum MuseScripts {
           }
           return true;
         };
-        const triggerRealClick = (btn) => {
+        const dispatchPointerOpen = (btn) => {
           try { btn.focus?.({ preventScroll: true }); } catch (_) {}
           try {
             const r = btn.getBoundingClientRect?.();
             const cx = r && r.width > 0 ? Math.round(r.left + r.width / 2) : 1;
             const cy = r && r.height > 0 ? Math.round(r.top + r.height / 2) : 1;
-            const base = { bubbles: true, cancelable: true, view: window, clientX: cx, clientY: cy, button: 0 };
+            const base = { bubbles: true, cancelable: true, view: window, clientX: cx, clientY: cy, button: 0, ctrlKey: false };
             if (typeof PointerEvent === 'function') {
               btn.dispatchEvent(new PointerEvent('pointerdown', { ...base, pointerId: 1, pointerType: 'mouse', isPrimary: true, buttons: 1 }));
             }
@@ -1046,6 +1060,9 @@ enum MuseScripts {
             }
             btn.dispatchEvent(new MouseEvent('mouseup', { ...base, buttons: 0 }));
           } catch (_) {}
+        };
+        const triggerRealClick = (btn) => {
+          dispatchPointerOpen(btn);
           try {
             if (btn.isConnected && !isBtnDisabled(btn)) {
               if (typeof btn.click === 'function') btn.click();
@@ -1053,95 +1070,127 @@ enum MuseScripts {
             }
           } catch (_) {}
         };
-        const findApprovalTarget = () => {
-          const scopes = document.querySelectorAll('[role="dialog"], [role="alertdialog"], [aria-modal="true"], dialog, [class*="permission" i], [class*="approval" i], [class*="confirm" i], [data-testid*="approval" i], [data-testid*="permission" i]');
-          for (const box of scopes) {
-            if (!isNotHidden(box)) continue;
-            if (!document.hidden && window.innerWidth >= 100 && window.innerHeight >= 100) {
-              const r = box.getBoundingClientRect();
-              if (r.width < 80 || r.height < 32) continue;
-            }
-            const txt = (box.textContent || '').trim();
-            if (!txt || txt.length > 4500 || !PROMPT_RE.test(txt) || isDanger(txt, false, true)) continue;
-            const btns = Array.from(box.querySelectorAll('button, [role="button"]')).filter((b) => !isBtnDisabled(b) && isNotHidden(b));
-            if (!btns.some((b) => REJECT_BTN_RE.test(getLbl(b)))) continue;
-            const hasStrongRej = btns.some((b) => STRONG_REJECT_BTN_RE.test(getLbl(b)));
-            const hit = pickApproveBtn(btns, hasStrongRej, true);
-            if (hit) return hit;
-          }
-          // Inline approval cards & portal bars anywhere in document (newest first, skip chrome/code/composer)
-          const allBtns = Array.from(document.querySelectorAll('button, [role="button"]'));
-          const tailBtns = allBtns.length > 80 ? allBtns.slice(-80) : allBtns;
-          for (let idx = tailBtns.length - 1; idx >= 0; idx--) {
-            const ab = tailBtns[idx];
-            if (isBtnDisabled(ab) || !isNotHidden(ab)) continue;
-            if (ab.closest('header, nav, footer, pre, code, [contenteditable], form')) continue;
-            const lbl = getLbl(ab);
-            if (!lbl || lbl.length > 64 || !isApproveLbl(lbl)) continue;
-            if (isDanger(lbl, true, false)) continue;
-            let parent = ab.parentElement;
-            for (let depth = 0; depth < 8 && parent && parent !== document.body; depth++) {
-              const siblingBtns = Array.from(parent.querySelectorAll('button, [role="button"]')).filter((b) => !isBtnDisabled(b) && isNotHidden(b));
-              if (siblingBtns.length <= 12 && siblingBtns.some((b) => REJECT_BTN_RE.test(getLbl(b)))) {
-                const hasStrongRej = siblingBtns.some((b) => STRONG_REJECT_BTN_RE.test(getLbl(b)));
-                const ctxTxt = (parent.textContent || '').trim();
-                const isWeak = WEAK_APPROVE_BTN_RE.test(lbl);
-                const inDialog = Boolean(parent.closest?.('[role="dialog"], [role="alertdialog"], [aria-modal="true"], dialog, [class*="confirm" i], [class*="modal" i]'));
-                const strictScope = inDialog || isWeak;
-                if (ctxTxt.length > 0 && ctxTxt.length <= 4500 && PROMPT_RE.test(ctxTxt) && !isDanger(ctxTxt, false, strictScope)) {
-                  const preferred = pickApproveBtn(siblingBtns, hasStrongRej, strictScope);
-                  if (preferred) return preferred;
-                }
+        const dispatchEscapeKey = (target) => {
+          const evInit = { key: 'Escape', code: 'Escape', keyCode: 27, which: 27, bubbles: true, cancelable: true };
+          const nodes = [document.activeElement, target, document].filter(Boolean);
+          for (const node of nodes) {
+            try {
+              if (typeof KeyboardEvent === 'function') {
+                node.dispatchEvent(new KeyboardEvent('keydown', evInit));
+                node.dispatchEvent(new KeyboardEvent('keyup', evInit));
               }
-              parent = parent.parentElement;
+            } catch (_) {}
+          }
+        };
+        const hasDropdownAriaAttrs = (el) => {
+          if (!el || !el.getAttribute) return false;
+          const hp = (el.getAttribute('aria-haspopup') || '').toLowerCase();
+          if (hp === 'menu' || hp === 'listbox' || hp === 'true') return true;
+          if (el.getAttribute('aria-expanded') !== null) return true;
+          const ds = (el.getAttribute('data-state') || '').toLowerCase();
+          if (ds === 'closed' || ds === 'open') return true;
+          return false;
+        };
+        const isDropdownTriggerBtn = (el, hasStrongRej) => {
+          if (!el || isBtnDisabled(el) || !isNotHidden(el) || isIgnoredAncestor(el)) return false;
+          const lbl = getLbl(el);
+          if (lbl && (REJECT_BTN_RE.test(lbl) || STRONG_REJECT_BTN_RE.test(lbl))) return false;
+          if (lbl && isDanger(lbl, true, false, hasStrongRej)) return false;
+          if (hasDropdownAriaAttrs(el)) return true;
+          if (isApproveLbl(lbl)) return false;
+          const id = String(el.id || '');
+          const aria = String(el.getAttribute?.('aria-label') || '');
+          const title = String(el.getAttribute?.('title') || '');
+          const hasSvg = Boolean(el.querySelector?.('svg'));
+          if (id.startsWith('radix-')) return true;
+          if (DROPDOWN_SYMBOL_RE.test(lbl)) return true;
+          if (DROPDOWN_BTN_HINT_RE.test(`${aria} ${title} ${lbl}`)) return true;
+          if (!lbl && hasSvg) return true;
+          return false;
+        };
+        const isHorizontalNeighbor = (a, b) => {
+          try {
+            if (!a.getBoundingClientRect || !b.getBoundingClientRect) return true;
+            const ra = a.getBoundingClientRect();
+            const rb = b.getBoundingClientRect();
+            if ((!ra.width && !ra.height) || (!rb.width && !rb.height)) return true;
+            const caY = ra.top + ra.height / 2;
+            const cbY = rb.top + rb.height / 2;
+            if (Math.abs(caY - cbY) > Math.max(ra.height, rb.height, 28)) return false;
+            const gapRight = rb.left - ra.right;
+            const gapLeft = ra.left - rb.right;
+            return (gapRight >= -8 && gapRight <= 56) || (gapLeft >= -8 && gapLeft <= 56);
+          } catch (_) {
+            return true;
+          }
+        };
+        const findAlwaysDropdownTrigger = (approveBtn, cardBox, hasStrongRej) => {
+          if (!approveBtn) return null;
+          if (hasDropdownAriaAttrs(approveBtn)) return approveBtn;
+          let p = approveBtn.parentElement;
+          for (let d = 0; d < 2 && p && p !== document.body; d++) {
+            const sibs = [approveBtn.nextElementSibling, approveBtn.previousElementSibling].filter(Boolean);
+            for (const sib of sibs) {
+              if ((sib.tagName === 'BUTTON' || sib.getAttribute?.('role') === 'button') && isDropdownTriggerBtn(sib, hasStrongRej)) {
+                return sib;
+              }
             }
+            const btns = Array.from(p.querySelectorAll('button, [role="button"]'));
+            if (btns.length <= 6) {
+              const ariaHit = btns.find((b) => b !== approveBtn && hasDropdownAriaAttrs(b) && isDropdownTriggerBtn(b, hasStrongRej) && isHorizontalNeighbor(approveBtn, b));
+              if (ariaHit) return ariaHit;
+              const hintHit = btns.find((b) => b !== approveBtn && isDropdownTriggerBtn(b, hasStrongRej) && isHorizontalNeighbor(approveBtn, b));
+              if (hintHit) return hintHit;
+            }
+            if (p === cardBox) break;
+            p = p.parentElement;
           }
           return null;
         };
-        // Broader read-only detector for sidebar / OS alerts: detects BOTH dialogs AND inline chat approval cards,
-        // including sensitive/dangerous confirmations and background-hidden WebViews.
-        const hasPendingApproval = () => {
-          if (findApprovalTarget()) return true;
-          const scopes = document.querySelectorAll('[role="dialog"], [role="alertdialog"], [aria-modal="true"], dialog, [class*="permission" i], [class*="approval" i], [class*="confirm" i], [data-testid*="approval" i], [data-testid*="permission" i]');
-          for (const box of scopes) {
-            if (!isNotHidden(box)) continue;
-            const txt = (box.textContent || '').trim();
-            if (!txt || txt.length > 4500 || !PROMPT_RE.test(txt)) continue;
-            const btns = Array.from(box.querySelectorAll('button, [role="button"]')).filter((b) => !isBtnDisabled(b) && isNotHidden(b));
-            if (btns.some((b) => isApproveLbl(getLbl(b))) && btns.some((b) => REJECT_BTN_RE.test(getLbl(b)))) {
-              return true;
-            }
-          }
-          const allBtns = Array.from(document.querySelectorAll('button, [role="button"]'));
-          const tailBtns = allBtns.length > 80 ? allBtns.slice(-80) : allBtns;
-          const REVIEW_BANNER_BTN_RE = /^(?:审核|審核|去审核|去審核|查看审核|查看審核|review|review\s+now)$/i;
-          const REVIEW_BANNER_CTX_RE = /(?:任务需要审核|任務需要審核|项任务需要审核|項任務需要審核|需要审核|需要審核|needs\s+review|requires\s+review|task(?:s)?\s+need(?:s)?\s+review)/i;
-          for (let idx = tailBtns.length - 1; idx >= 0; idx--) {
-            const ab = tailBtns[idx];
-            if (isBtnDisabled(ab) || !isNotHidden(ab) || ab.closest('header, nav, footer, pre, code, [contenteditable], form')) continue;
-            const lbl = getLbl(ab);
-            if (!lbl || lbl.length > 64) continue;
-            if (REVIEW_BANNER_BTN_RE.test(lbl)) {
-              const bParent = ab.parentElement?.parentElement || ab.parentElement;
-              const bTxt = (bParent?.textContent || '').trim();
-              if (bTxt.length > 0 && bTxt.length <= 400 && REVIEW_BANNER_CTX_RE.test(bTxt)) {
-                return true;
-              }
-            }
-            if (!isApproveLbl(lbl)) continue;
-            let parent = ab.parentElement;
-            for (let depth = 0; depth < 8 && parent && parent !== document.body; depth++) {
-              const siblingBtns = Array.from(parent.querySelectorAll('button, [role="button"]')).filter((b) => !isBtnDisabled(b) && isNotHidden(b));
-              if (siblingBtns.length <= 12 && siblingBtns.some((b) => REJECT_BTN_RE.test(getLbl(b)))) {
-                const ctxTxt = (parent.textContent || '').trim();
-                if (ctxTxt.length > 0 && ctxTxt.length <= 4500 && PROMPT_RE.test(ctxTxt)) {
-                  return true;
-                }
-              }
-              parent = parent.parentElement;
-            }
+        const isDropdownOpen = (trigger) => {
+          if (!trigger) return false;
+          if (trigger.getAttribute?.('aria-expanded') === 'true') return true;
+          if ((trigger.getAttribute?.('data-state') || '').toLowerCase() === 'open') return true;
+          const ctrlId = trigger.getAttribute?.('aria-controls');
+          if (ctrlId) {
+            const ctrl = document.getElementById(ctrlId);
+            if (ctrl && isNotHidden(ctrl)) return true;
           }
           return false;
+        };
+        const findMenuApproveItem = (trigger, preferAlways, hasStrongRej) => {
+          const containers = [];
+          const seen = new Set();
+          const pushContainer = (el) => {
+            if (!el || seen.has(el) || !isNotHidden(el)) return;
+            seen.add(el);
+            containers.push(el);
+          };
+          const ctrlId = trigger?.getAttribute?.('aria-controls');
+          if (ctrlId) pushContainer(document.getElementById(ctrlId));
+          const allMenus = document.querySelectorAll(MENU_CONTAINER_SELECTOR);
+          for (const m of allMenus) pushContainer(m);
+          const pickFrom = (selector) => {
+            const items = [];
+            for (const c of containers) {
+              const nodes = c.querySelectorAll(selector);
+              for (const n of nodes) {
+                if (n === trigger || isBtnDisabled(n) || !isNotHidden(n)) continue;
+                const lbl = getLbl(n);
+                if (!lbl || lbl.length > 64 || isDanger(lbl, true, false, hasStrongRej)) continue;
+                items.push({ el: n, lbl });
+              }
+            }
+            if (preferAlways) {
+              const hit = items.find((it) => ALWAYS_APPROVE_BTN_RE.test(it.lbl));
+              return hit ? hit.el : null;
+            }
+            const hit = items.find((it) => SINGLE_APPROVE_BTN_RE.test(it.lbl))
+              || items.find((it) => APPROVE_BTN_RE.test(it.lbl) && !WEAK_APPROVE_BTN_RE.test(it.lbl))
+              || (hasStrongRej ? items.find((it) => APPROVE_BTN_RE.test(it.lbl)) : null);
+            return hit ? hit.el : null;
+          };
+          return pickFrom(MENU_ITEM_PRIMARY_SELECTOR) || pickFrom(MENU_ITEM_FALLBACK_SELECTOR);
         };
         const findAlwaysCheckbox = (btn) => {
           let p = btn && btn.parentElement;
@@ -1156,28 +1205,203 @@ enum MuseScripts {
               if (!labelEl && cb.id) { try { labelEl = document.querySelector(`label[for="${(typeof CSS !== 'undefined' && CSS.escape) ? CSS.escape(cb.id) : cb.id.replace(/["\\]/g, '\\$&')}"]`); } catch (_) {} }
               labelEl = labelEl || cb.parentElement;
               const cbTxt = ((labelEl && labelEl.textContent) || cb.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim();
-              if (cbTxt && cbTxt.length <= 80 && ALWAYS_CHECKBOX_RE.test(cbTxt) && !isDanger(cbTxt, true, false)) {
+              if (cbTxt && cbTxt.length <= 80 && ALWAYS_CHECKBOX_RE.test(cbTxt) && !isDanger(cbTxt, true, false, false)) {
                 return cb;
               }
             }
           }
           return null;
         };
+        const openDropdownAndApprove = (trigger, fallbackBtn, preferAlways, hasStrongRej) => {
+          const now = Date.now();
+          clickedAt.set(trigger, now);
+          if (fallbackBtn) clickedAt.set(fallbackBtn, now);
+          __approveDropdownBusyUntil = now + 1800;
+          if (!isDropdownOpen(trigger)) {
+            dispatchPointerOpen(trigger);
+          }
+          const delays = [50, 130, 240, 380];
+          let triedNativeClick = false;
+          const finish = () => { __approveDropdownBusyUntil = 0; };
+          const step = (idx) => {
+            if (window.__museAutoApprove !== true) { finish(); return; }
+            const item = findMenuApproveItem(trigger, preferAlways, hasStrongRej);
+            if (item) {
+              triggerRealClick(item);
+              window.__museAutoApproveCount = (window.__museAutoApproveCount || 0) + 1;
+              finish();
+              return;
+            }
+            if (idx === 0 && !triedNativeClick && !isDropdownOpen(trigger) && trigger.isConnected && !isBtnDisabled(trigger)) {
+              triedNativeClick = true;
+              try {
+                if (typeof trigger.click === 'function') trigger.click();
+                else trigger.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window }));
+              } catch (_) {}
+            }
+            if (idx + 1 < delays.length) {
+              setTimeout(() => step(idx + 1), delays[idx + 1] - delays[idx]);
+              return;
+            }
+            if (trigger !== fallbackBtn) {
+              dispatchEscapeKey(trigger);
+              setTimeout(() => {
+                try {
+                  if (window.__museAutoApprove === true && fallbackBtn && fallbackBtn.isConnected && !isBtnDisabled(fallbackBtn)) {
+                    if (preferAlways) {
+                      const alwaysCb = findAlwaysCheckbox(fallbackBtn);
+                      if (alwaysCb) triggerRealClick(alwaysCb);
+                    }
+                    triggerRealClick(fallbackBtn);
+                    window.__museAutoApproveCount = (window.__museAutoApproveCount || 0) + 1;
+                  }
+                } finally {
+                  finish();
+                }
+              }, 40);
+              return;
+            }
+            const singleItem = findMenuApproveItem(trigger, false, hasStrongRej);
+            if (singleItem) {
+              triggerRealClick(singleItem);
+              window.__museAutoApproveCount = (window.__museAutoApproveCount || 0) + 1;
+            } else {
+              dispatchEscapeKey(trigger);
+            }
+            finish();
+          };
+          setTimeout(() => step(0), delays[0]);
+        };
+        const findApprovalMatch = () => {
+          const scopes = document.querySelectorAll('[role="dialog"], [role="alertdialog"], [aria-modal="true"], dialog, [class*="permission" i], [class*="approval" i], [class*="confirm" i], [data-testid*="approval" i], [data-testid*="permission" i]');
+          for (const box of scopes) {
+            if (!isNotHidden(box)) continue;
+            if (!document.hidden && window.innerWidth >= 100 && window.innerHeight >= 100) {
+              const r = box.getBoundingClientRect();
+              if (r.width < 80 || r.height < 32) continue;
+            }
+            const txt = (box.textContent || '').trim();
+            if (!txt || txt.length > 4500 || !PROMPT_RE.test(txt)) continue;
+            const btns = Array.from(box.querySelectorAll('button, [role="button"]')).filter((b) => !isBtnDisabled(b) && isNotHidden(b));
+            if (!btns.some((b) => REJECT_BTN_RE.test(getLbl(b)))) continue;
+            const hasStrongRej = btns.some((b) => STRONG_REJECT_BTN_RE.test(getLbl(b)));
+            if (isDanger(txt, false, true, hasStrongRej)) continue;
+            const hit = pickApproveBtn(btns, hasStrongRej, true);
+            if (hit) return { btn: hit, box, hasStrongRej };
+          }
+          // 全量倒序扫描按钮，避免右侧栏预定任务/侧聊列表把主聊天内联审批卡截出 slice(-80)
+          const allBtns = Array.from(document.querySelectorAll('button, [role="button"]'));
+          for (let idx = allBtns.length - 1; idx >= 0; idx--) {
+            const ab = allBtns[idx];
+            const lbl = getLbl(ab);
+            if (!lbl || lbl.length > 64 || !isApproveLbl(lbl)) continue;
+            if (isBtnDisabled(ab) || !isNotHidden(ab) || isIgnoredAncestor(ab)) continue;
+            if (isDanger(lbl, true, false, false)) continue;
+            let parent = ab.parentElement;
+            for (let depth = 0; depth < 8 && parent && parent !== document.body; depth++) {
+              const siblingBtns = Array.from(parent.querySelectorAll('button, [role="button"]')).filter((b) => !isBtnDisabled(b) && isNotHidden(b));
+              if (siblingBtns.length <= 12 && siblingBtns.some((b) => REJECT_BTN_RE.test(getLbl(b)))) {
+                const ctxTxt = (parent.textContent || '').trim();
+                if (ctxTxt.length > 0 && ctxTxt.length <= 4500 && PROMPT_RE.test(ctxTxt)) {
+                  const hasStrongRej = siblingBtns.some((b) => STRONG_REJECT_BTN_RE.test(getLbl(b)));
+                  const isWeak = WEAK_APPROVE_BTN_RE.test(lbl);
+                  const inDialog = Boolean(parent.closest?.('[role="dialog"], [role="alertdialog"], [aria-modal="true"], dialog, [class*="confirm" i], [class*="modal" i]'));
+                  const strictScope = inDialog || isWeak;
+                  if (!isDanger(ctxTxt, false, strictScope, hasStrongRej)) {
+                    const preferred = pickApproveBtn(siblingBtns, hasStrongRej, strictScope);
+                    if (preferred) return { btn: preferred, box: parent, hasStrongRej };
+                  }
+                  break;
+                }
+              }
+              parent = parent.parentElement;
+            }
+          }
+          return null;
+        };
+        const findApprovalTarget = () => {
+          const m = findApprovalMatch();
+          return m ? m.btn : null;
+        };
+        // Broader read-only detector for sidebar / OS alerts: detects BOTH dialogs AND inline chat approval cards,
+        // including sensitive/dangerous confirmations and background-hidden WebViews.
+        const hasPendingApproval = () => {
+          if (findApprovalMatch()) return true;
+          const scopes = document.querySelectorAll('[role="dialog"], [role="alertdialog"], [aria-modal="true"], dialog, [class*="permission" i], [class*="approval" i], [class*="confirm" i], [data-testid*="approval" i], [data-testid*="permission" i]');
+          for (const box of scopes) {
+            if (!isNotHidden(box)) continue;
+            const txt = (box.textContent || '').trim();
+            if (!txt || txt.length > 4500 || !PROMPT_RE.test(txt)) continue;
+            const btns = Array.from(box.querySelectorAll('button, [role="button"]')).filter((b) => !isBtnDisabled(b) && isNotHidden(b));
+            if (btns.some((b) => isApproveLbl(getLbl(b))) && btns.some((b) => REJECT_BTN_RE.test(getLbl(b)))) {
+              return true;
+            }
+          }
+          const allBtns = Array.from(document.querySelectorAll('button, [role="button"]'));
+          const REVIEW_BANNER_BTN_RE = /^(?:审核|審核|去审核|去審核|查看审核|查看審核|review|review\s+now)$/i;
+          const REVIEW_BANNER_CTX_RE = /(?:任务需要审核|任務需要審核|项任务需要审核|項任務需要審核|需要审核|需要審核|needs\s+review|requires\s+review|task(?:s)?\s+need(?:s)?\s+review)/i;
+          for (let idx = allBtns.length - 1; idx >= 0; idx--) {
+            const ab = allBtns[idx];
+            const lbl = getLbl(ab);
+            if (!lbl || lbl.length > 64) continue;
+            const isReviewBtn = REVIEW_BANNER_BTN_RE.test(lbl);
+            if (!isReviewBtn && !isApproveLbl(lbl)) continue;
+            if (isBtnDisabled(ab) || !isNotHidden(ab) || isIgnoredAncestor(ab)) continue;
+            if (isReviewBtn) {
+              const bParent = ab.parentElement?.parentElement || ab.parentElement;
+              const bTxt = (bParent?.textContent || '').trim();
+              if (bTxt.length > 0 && bTxt.length <= 400 && REVIEW_BANNER_CTX_RE.test(bTxt)) {
+                return true;
+              }
+              continue;
+            }
+            let parent = ab.parentElement;
+            for (let depth = 0; depth < 8 && parent && parent !== document.body; depth++) {
+              const siblingBtns = Array.from(parent.querySelectorAll('button, [role="button"]')).filter((b) => !isBtnDisabled(b) && isNotHidden(b));
+              if (siblingBtns.length <= 12 && siblingBtns.some((b) => REJECT_BTN_RE.test(getLbl(b)))) {
+                const ctxTxt = (parent.textContent || '').trim();
+                if (ctxTxt.length > 0 && ctxTxt.length <= 4500 && PROMPT_RE.test(ctxTxt)) {
+                  return true;
+                }
+              }
+              parent = parent.parentElement;
+            }
+          }
+          return false;
+        };
         window.__museFindAuthPrompt = findApprovalTarget;
         window.__museHasPendingApproval = hasPendingApproval;
         window.__museAutoApproveCount = Number(window.__museAutoApproveCount || 0);
         window.__museScanAutoApprove = () => {
           if (window.__museAutoApprove !== true) return false;
-          const btn = findApprovalTarget();
-          if (!btn) return false;
+          if (Date.now() < __approveDropdownBusyUntil) return false;
+          const match = findApprovalMatch();
+          if (!match) return false;
+          const { btn, box, hasStrongRej } = match;
           const cd = Math.max(1200, Number(window.__museAutoApproveCooldownMs) || 3000);
           const prev = clickedAt.get(btn) || 0;
           if (Date.now() - prev < cd) return false;
-          clickedAt.set(btn, Date.now());
-          if (window.__museAutoApprovePreferAlways === true && !ALWAYS_APPROVE_BTN_RE.test(getLbl(btn))) {
+          const preferAlways = window.__museAutoApprovePreferAlways === true;
+          if (preferAlways && !ALWAYS_APPROVE_BTN_RE.test(getLbl(btn))) {
+            const trigger = findAlwaysDropdownTrigger(btn, box, hasStrongRej);
+            if (trigger) {
+              const trigPrev = clickedAt.get(trigger) || 0;
+              if (Date.now() - trigPrev < cd) return false;
+              openDropdownAndApprove(trigger, btn, true, hasStrongRej);
+              return true;
+            }
+            clickedAt.set(btn, Date.now());
             const alwaysCb = findAlwaysCheckbox(btn);
             if (alwaysCb) triggerRealClick(alwaysCb);
+            triggerRealClick(btn);
+            window.__museAutoApproveCount = (window.__museAutoApproveCount || 0) + 1;
+            return true;
           }
+          if (!preferAlways && hasDropdownAriaAttrs(btn)) {
+            openDropdownAndApprove(btn, btn, false, hasStrongRej);
+            return true;
+          }
+          clickedAt.set(btn, Date.now());
           triggerRealClick(btn);
           window.__museAutoApproveCount = (window.__museAutoApproveCount || 0) + 1;
           return true;
